@@ -1,0 +1,2285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Hidden Rhythm — ECG Evidence Lab</title>
+  <style>
+    :root {
+      --bg: #f2f5f9;
+      --card: #ffffff;
+      --border: #d5e0e9;
+      --text: #10283b;
+      --muted: #52697a;
+      --accent: #007887;
+      --accent-alt: #057f91;
+      --dark: #102d44;
+      --navy: #091c2e;
+      --navy-grid: rgba(160, 189, 206, 0.14);
+      --navy-grid-major: rgba(160, 189, 206, 0.28);
+      --navy-label: #a0bdce;
+      --amber-bg: #fff8e6;
+      --amber-border: #e5c678;
+      --amber-text: #6e4e05;
+      --coral-bg: #fff0ee;
+      --coral-border: #e5a39b;
+      --coral-text: #8c261c;
+      --teal-bg: #e7f6f8;
+      --teal-border: #8ecad2;
+      --teal-text: #005560;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 16px/1.47 system-ui, 'Segoe UI', -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 1210px;
+      margin: 0 auto;
+      padding: 18px 18px 42px;
+    }
+
+    /* Header */
+    .brand-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .brand-title {
+      font-size: 1.75rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin: 0;
+      line-height: 1.15;
+    }
+    .brand-title span { color: var(--accent); }
+    .brand-sub {
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .offline-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .offline-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      display: inline-block;
+    }
+
+    /* Navigation Tabs */
+    .tabs-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+    .tab-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font: inherit;
+      font-size: 0.92rem;
+      font-weight: 600;
+      padding: 8px 16px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+    }
+    .tab-btn:hover { background: #e8eef4; border-color: #b7c8d6; }
+    .tab-btn.active {
+      background: var(--dark);
+      color: #fff;
+      border-color: var(--dark);
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Cards */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    .dark-card {
+      background: var(--navy);
+      border: 1px solid #132f4a;
+      border-radius: 15px;
+      padding: 16px;
+      color: #eef5f9;
+      margin-bottom: 16px;
+    }
+    .card-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin: 0 0 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .dark-meta {
+      font-size: 0.8rem;
+      color: var(--navy-label);
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Notice Banners */
+    .notice-banner {
+      background: var(--amber-bg);
+      border: 1px solid var(--amber-border);
+      color: var(--amber-text);
+      border-radius: 10px;
+      padding: 10px 13px;
+      font-size: 0.86rem;
+      line-height: 1.4;
+      margin-bottom: 14px;
+    }
+    .error-banner {
+      background: var(--coral-bg);
+      border: 1px solid var(--coral-border);
+      color: var(--coral-text);
+      border-radius: 10px;
+      padding: 10px 13px;
+      font-size: 0.88rem;
+      margin-top: 10px;
+      display: none;
+    }
+    .warn-banner {
+      background: var(--amber-bg);
+      border: 1px solid var(--amber-border);
+      color: var(--amber-text);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 0.84rem;
+      margin-top: 10px;
+      display: none;
+    }
+
+    /* Grid layouts */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+    .grid-equal {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+    .grid-upload {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr;
+      gap: 16px;
+      align-items: stretch;
+    }
+    .mini-plots {
+      display: grid;
+      grid-template-columns: 1.25fr 0.75fr;
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    /* Upload Zone */
+    .drop-zone {
+      border: 2px dashed #9fb6c7;
+      border-radius: 12px;
+      padding: 20px 16px;
+      text-align: center;
+      background: #f8fbfd;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .drop-zone:hover, .drop-zone.dragover {
+      border-color: var(--accent);
+      background: #edf7f9;
+    }
+    .drop-zone strong { color: var(--accent); }
+    .drop-hint {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    /* Buttons & Inputs */
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font: inherit;
+      font-size: 0.86rem;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+    .btn:hover { background: #e8eef4; border-color: #b4c6d4; }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--dark); border-color: var(--dark); }
+    .btn-dark {
+      background: var(--dark);
+      border-color: var(--dark);
+      color: #fff;
+    }
+    .btn-sm { padding: 5px 10px; font-size: 0.8rem; }
+    .btn-pill {
+      padding: 6px 11px;
+      font-size: 0.81rem;
+      border-radius: 999px;
+    }
+    .btn-pill.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .demo-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+      margin-top: 8px;
+    }
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 14px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+    }
+    .ctrl-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .ctrl-group label { color: var(--muted); font-weight: 600; font-size: 0.81rem; }
+    select, input[type="number"], input[type="text"], textarea {
+      font: inherit;
+      font-size: 0.85rem;
+      padding: 5px 8px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--text);
+    }
+    input[type="number"] { width: 82px; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+    input[type="checkbox"] { accent-color: var(--accent); width: 15px; height: 15px; cursor: pointer; }
+    input[type="range"] { accent-color: var(--accent); cursor: pointer; }
+
+    /* Paste collapsible */
+    details.paste-box {
+      margin-top: 10px;
+      font-size: 0.85rem;
+    }
+    details.paste-box summary {
+      cursor: pointer;
+      color: var(--accent);
+      font-weight: 600;
+      user-select: none;
+    }
+    details.paste-box textarea {
+      width: 100%;
+      min-height: 68px;
+      margin-top: 8px;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+    }
+
+    /* Canvases */
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      border-radius: 10px;
+      background: #061524;
+    }
+    .ecg-tooltip {
+      position: absolute;
+      pointer-events: none;
+      background: rgba(9, 28, 46, 0.94);
+      border: 1px solid #2b5273;
+      color: #eef5f9;
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      padding: 5px 8px;
+      border-radius: 7px;
+      display: none;
+      white-space: nowrap;
+      z-index: 10;
+    }
+    .zoom-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 12px;
+      margin-top: 10px;
+      font-size: 0.8rem;
+      color: var(--navy-label);
+    }
+    .zoom-bar input[type="range"] { flex: 1; min-width: 140px; }
+
+    /* Screening Badge & Bars */
+    .verdict-box {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--teal-border);
+      background: var(--teal-bg);
+      color: var(--teal-text);
+      margin-bottom: 12px;
+    }
+    .verdict-box.amber {
+      border-color: var(--amber-border);
+      background: var(--amber-bg);
+      color: var(--amber-text);
+    }
+    .verdict-box.coral {
+      border-color: var(--coral-border);
+      background: var(--coral-bg);
+      color: var(--coral-text);
+    }
+    .verdict-label { font-size: 1.04rem; font-weight: 800; }
+    .verdict-score {
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.88rem;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.72);
+    }
+
+    .pattern-row {
+      margin-bottom: 8px;
+    }
+    .pattern-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin-bottom: 3px;
+    }
+    .pattern-head span:last-child { font-family: var(--mono); font-variant-numeric: tabular-nums; color: var(--muted); }
+    .bar-track {
+      height: 8px;
+      background: #e6eef4;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+    .bar-fill.amber { background: #c98a09; }
+    .bar-fill.coral { background: #c0392b; }
+
+    /* Metrics Grid */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin: 14px 0;
+    }
+    .metric-box {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      background: #f9fbfd;
+    }
+    .metric-k {
+      font-size: 0.75rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .metric-v {
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-top: 2px;
+    }
+
+    .explain-list {
+      margin: 8px 0 12px;
+      padding-left: 18px;
+      font-size: 0.86rem;
+      color: var(--text);
+    }
+    .explain-list li { margin-bottom: 5px; }
+
+    .disclaimer-box {
+      background: #f3f6f9;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      line-height: 1.42;
+    }
+
+    /* Angle Lab */
+    .angle-channel { margin-bottom: 12px; }
+    .swatch-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #f9fbfd;
+      margin: 12px 0;
+    }
+    .color-swatch {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      border: 1px solid rgba(16,40,59,0.2);
+      flex-shrink: 0;
+    }
+    .formula-box {
+      background: #f2f6fa;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.84rem;
+      line-height: 1.5;
+    }
+    code {
+      font-family: var(--mono);
+      font-size: 0.84em;
+      background: #e9eff5;
+      padding: 1px 5px;
+      border-radius: 5px;
+    }
+
+    /* Tables */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      background: #f4f7fa;
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    td.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+    pre.snippet {
+      background: var(--navy);
+      color: #d9eef5;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      padding: 10px 12px;
+      border-radius: 9px;
+      overflow-x: auto;
+      margin: 6px 0;
+    }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.82rem;
+      margin-top: 24px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    @media (max-width: 790px) {
+      .grid-2, .grid-equal, .grid-upload, .mini-plots {
+        grid-template-columns: 1fr;
+      }
+      .demo-grid { grid-template-columns: 1fr; }
+      .metrics-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Brand Header -->
+    <header class="brand-header">
+      <div>
+        <h1 class="brand-title">The Hidden <span>Rhythm</span></h1>
+        <div class="brand-sub">ECG Evidence Lab · Interactive Waveform, 3D Delay-Embedding &amp; Educational Screening</div>
+      </div>
+      <div class="offline-badge">
+        <span class="offline-dot"></span>
+        Research &amp; education · offline (no data leaves browser)
+      </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="tabs-bar" aria-label="Primary navigation">
+      <button class="tab-btn active" data-tab="screen">Upload &amp; Screen</button>
+      <button class="tab-btn" data-tab="angles">ECG &amp; Angles</button>
+      <button class="tab-btn" data-tab="compare">Compare Signals / Batch</button>
+      <button class="tab-btn" data-tab="help">Format Help &amp; Limits</button>
+    </nav>
+
+    <!-- TAB 1: UPLOAD & SCREEN -->
+    <section id="tab-screen" class="tab-panel active">
+      <div class="card">
+        <div class="grid-upload">
+          <div>
+            <div id="dropZone" class="drop-zone" tabindex="0" role="button" aria-label="Upload ECG files">
+              <div style="font-size:1rem;font-weight:700;">Drop ECG files here or <strong>browse files</strong></div>
+              <div class="drop-hint">
+                Supports CSV / TSV / TXT, JSON, or paired PhysioNet WFDB (<strong>.hea + .dat</strong> together, formats 16 &amp; 212)
+              </div>
+              <input type="file" id="fileInput" multiple accept=".csv,.tsv,.txt,.json,.hea,.dat" style="display:none" />
+            </div>
+            <details class="paste-box">
+              <summary>Paste raw numbers (comma, space, or newline separated)</summary>
+              <textarea id="pasteInput" placeholder="e.g. -0.12, -0.09, 0.05, 0.92, -0.25, ..."></textarea>
+              <div style="display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap;">
+                <label style="font-size:0.8rem;color:var(--muted);">fs (Hz): <input type="number" id="pasteFs" value="500" min="50" max="5000" step="10" style="width:74px;" /></label>
+                <button class="btn btn-primary btn-sm" id="loadPasteBtn">Load Pasted Signal</button>
+              </div>
+            </details>
+            <div id="uploadError" class="error-banner"></div>
+            <div id="uploadWarn" class="warn-banner"></div>
+          </div>
+
+          <div>
+            <div style="font-size:0.88rem;font-weight:700;margin-bottom:4px;">Load Demo Signal <span style="font-weight:500;color:var(--muted);">(Synthetic demos)</span></div>
+            <div class="demo-grid" id="demoButtons">
+              <button class="btn btn-sm" data-demo="nsr">Normal Sinus (~72 bpm)</button>
+              <button class="btn btn-sm" data-demo="afib">Atrial Fibrillation (~95 bpm)</button>
+              <button class="btn btn-sm" data-demo="afl">Atrial Flutter (~100 bpm 3:1)</button>
+              <button class="btn btn-sm" data-demo="brady">Sinus Bradycardia (~46 bpm)</button>
+              <button class="btn btn-sm" data-demo="tachy">Sinus Tachycardia (~128 bpm)</button>
+              <button class="btn btn-sm" data-demo="pvc">Wide-QRS / PVCs</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Controls Bar -->
+      <div class="controls-bar">
+        <div class="ctrl-group">
+          <label for="leadSelect">Lead:</label>
+          <select id="leadSelect"></select>
+        </div>
+        <div class="ctrl-group">
+          <label for="fsInput">fs (Hz):</label>
+          <input type="number" id="fsInput" value="500" min="50" max="5000" step="1" />
+        </div>
+        <label class="ctrl-group" style="cursor:pointer;">
+          <input type="checkbox" id="invertToggle" />
+          Invert lead polarity
+        </label>
+        <label class="ctrl-group" style="cursor:pointer;">
+          <input type="checkbox" id="filterToggle" checked />
+          Bandpass 0.5–40 Hz + standardize
+        </label>
+        <div style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn btn-sm" id="exportPngBtn">Download PNG</button>
+          <button class="btn btn-sm" id="exportJsonBtn">Download JSON</button>
+          <button class="btn btn-sm" id="exportCsvBtn">Download CSV</button>
+        </div>
+      </div>
+
+      <!-- Main Split: Visualization + Screening -->
+      <div class="grid-2">
+        <!-- Left: Dark ECG Visualization -->
+        <div>
+          <div class="dark-card">
+            <div class="card-title" style="color:#eef5f9;margin-bottom:8px;">
+              <span id="ecgTitle">ECG Trace</span>
+              <span class="dark-meta" id="ecgMeta">—</span>
+            </div>
+            <div class="canvas-wrap">
+              <canvas id="ecgCanvas" height="260"></canvas>
+              <div id="ecgTooltip" class="ecg-tooltip"></div>
+            </div>
+            <div class="zoom-bar">
+              <span>Window:</span>
+              <button class="btn btn-sm btn-pill active" data-win="5">5 s</button>
+              <button class="btn btn-sm btn-pill" data-win="2.5">2.5 s</button>
+              <button class="btn btn-sm btn-pill" data-win="10">10 s</button>
+              <button class="btn btn-sm btn-pill" data-win="0">Full</button>
+              <input type="range" id="panSlider" min="0" max="1000" value="0" aria-label="Pan window offset" />
+              <span id="panLabel" style="font-family:var(--mono);">0.0–5.0 s</span>
+            </div>
+
+            <div class="mini-plots">
+              <div>
+                <div class="dark-meta" style="margin-bottom:4px;">RR-Interval Tachogram (ms vs beat #)</div>
+                <canvas id="rrCanvas" height="140"></canvas>
+              </div>
+              <div>
+                <div class="dark-meta" style="margin-bottom:4px;">Poincaré RR[n] vs RR[n+1]</div>
+                <canvas id="poincareCanvas" height="140"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="dark-card">
+            <div class="card-title" style="color:#eef5f9;margin-bottom:6px;">
+              <span>Beat-Averaged Template (Median / Mean Beat)</span>
+              <span class="dark-meta" id="templateMeta">R-aligned −300 ms to +400 ms</span>
+            </div>
+            <canvas id="templateCanvas" height="145"></canvas>
+          </div>
+        </div>
+
+        <!-- Right: Screening Panel -->
+        <div class="card">
+          <div class="card-title">Heuristic Rhythm Screening</div>
+          <div class="notice-banner">
+            Educational screening only — rule-based estimates on a single lead cannot diagnose heart disease or replace a 12-lead clinical ECG interpreted by a clinician.
+          </div>
+
+          <div id="verdictBox" class="verdict-box">
+            <div>
+              <div style="font-size:0.74rem;text-transform:uppercase;letter-spacing:0.04em;opacity:0.85;font-weight:700;">Top Candidate Pattern</div>
+              <div id="verdictLabel" class="verdict-label">—</div>
+            </div>
+            <div id="verdictScore" class="verdict-score">—</div>
+          </div>
+
+          <div style="font-size:0.78rem;font-weight:700;color:var(--muted);margin-bottom:6px;">
+            Pattern match score (heuristic, NOT probability)
+          </div>
+          <div id="patternBars"></div>
+
+          <div class="metrics-grid" id="metricsGrid"></div>
+
+          <div style="font-size:0.88rem;font-weight:700;margin-top:8px;">Why this pattern matched (Explainable Criteria)</div>
+          <ul id="explainList" class="explain-list"></ul>
+
+          <div class="disclaimer-box">
+            <strong>Disclaimer &amp; Next Steps:</strong> Single-lead rule-based screening can miss ischemia, myocardial infarction, bundle branch blocks, or atypical arrhythmias, and cannot distinguish true atrial flutter from artifact or coarse AFib without a 12-lead ECG and physician review.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: ECG & ANGLES -->
+    <section id="tab-angles" class="tab-panel">
+      <div class="controls-bar">
+        <div class="ctrl-group">
+          <label>Delay Dimension:</label>
+          <button class="btn btn-sm btn-pill" data-dim="3">3D</button>
+          <button class="btn btn-sm btn-pill" data-dim="4">4D</button>
+          <button class="btn btn-sm btn-pill" data-dim="5">5D</button>
+          <button class="btn btn-sm btn-pill active" data-dim="6">6D</button>
+        </div>
+        <label class="ctrl-group" style="cursor:pointer;">
+          <input type="checkbox" id="angleInvert" />
+          Reverse signal polarity
+        </label>
+        <div class="ctrl-group">
+          <label for="tauSlider">τ (ms):</label>
+          <input type="range" id="tauSlider" min="10" max="80" value="30" style="width:100px;" />
+          <span id="tauVal" style="font-family:var(--mono);font-size:0.82rem;">30 ms</span>
+        </div>
+        <div class="ctrl-group">
+          <label for="rotSlider">Rotate:</label>
+          <input type="range" id="rotSlider" min="-180" max="180" value="35" style="width:100px;" />
+          <span id="rotVal" style="font-family:var(--mono);font-size:0.82rem;">35°</span>
+        </div>
+        <button class="btn btn-primary btn-sm" id="playAngleBtn">Play segment</button>
+        <button class="btn btn-sm" id="resetCursorBtn">Reset cursor</button>
+      </div>
+
+      <div class="grid-2">
+        <div class="dark-card">
+          <div class="card-title" style="color:#eef5f9;margin-bottom:6px;">
+            <span>Selected ≈800 ms Segment</span>
+            <span class="dark-meta" id="segMeta">Click or drag to scrub cursor</span>
+          </div>
+          <canvas id="segCanvas" height="145"></canvas>
+          <div style="display:flex;align-items:center;gap:10px;margin:8px 0 12px;">
+            <span class="dark-meta">Cursor</span>
+            <input type="range" id="cursorSlider" min="0" max="100" value="35" style="flex:1;" />
+            <span class="dark-meta" id="cursorVal">0 ms</span>
+          </div>
+          <div class="card-title" style="color:#eef5f9;margin-bottom:6px;">
+            <span>3D Delay-Embedding Trajectory</span>
+            <span class="dark-meta">(x(t), x(t−τ), x(t−2τ)) · drag to orbit</span>
+          </div>
+          <canvas id="traj3dCanvas" height="330"></canvas>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Signed angles at this step</div>
+          <p style="font-size:0.86rem;color:var(--muted);margin-top:0;">
+            Extra delay coordinates (4D–6D) are mapped to RGB color channels using the signed elevation angle relative to the 3D step vector.
+          </p>
+
+          <div class="angle-channel">
+            <div class="pattern-head"><span>Channel R · α₁ (x(t−3τ))</span><span id="angRText">—</span></div>
+            <div class="bar-track"><div id="angRBar" class="bar-fill" style="width:50%;background:#d64545;"></div></div>
+          </div>
+          <div class="angle-channel">
+            <div class="pattern-head"><span>Channel G · α₂ (x(t−4τ))</span><span id="angGText">—</span></div>
+            <div class="bar-track"><div id="angGBars" class="bar-fill" style="width:50%;background:#2b9e5b;"></div></div>
+          </div>
+          <div class="angle-channel">
+            <div class="pattern-head"><span>Channel B · α₃ (x(t−5τ))</span><span id="angBText">—</span></div>
+            <div class="bar-track"><div id="angBBar" class="bar-fill" style="width:50%;background:#2e6fd9;"></div></div>
+          </div>
+
+          <div class="swatch-row">
+            <div id="rgbSwatch" class="color-swatch" style="background:rgb(128,128,128);"></div>
+            <div>
+              <div style="font-size:0.78rem;color:var(--muted);font-weight:600;">Active Step Color</div>
+              <div id="rgbText" style="font-family:var(--mono);font-weight:700;font-size:0.96rem;">rgb(128, 128, 128)</div>
+            </div>
+          </div>
+
+          <div class="formula-box">
+            <strong>Exact mapping formulas:</strong><br />
+            <code>αⱼ = atan2(Δxⱼ, ‖Δp₃‖)</code> (angles in radians)<br />
+            <code>channel = round(255 × (½ + αⱼ / π))</code><br />
+            <span style="color:var(--muted);font-size:0.81rem;">Inactive/undefined channels default to <code>128</code>. Reversing signal polarity flips all signed angles while preserving correlation magnitude.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: COMPARE SIGNALS -->
+    <section id="tab-compare" class="tab-panel">
+      <div class="card">
+        <div class="controls-bar" style="margin-bottom:0;border:none;padding:0;">
+          <div class="ctrl-group">
+            <label for="cmpSelectA">Signal A:</label>
+            <select id="cmpSelectA"></select>
+          </div>
+          <div class="ctrl-group">
+            <label for="cmpSelectB">Signal B:</label>
+            <select id="cmpSelectB"></select>
+          </div>
+          <button class="btn btn-primary btn-sm" id="runCompareBtn">Update Comparison</button>
+        </div>
+      </div>
+
+      <div class="dark-card">
+        <div class="card-title" style="color:#eef5f9;">
+          <span>Stacked Trace Comparison (5 s window, shared vertical scale)</span>
+          <span class="dark-meta">Signal A (cyan) · Signal B (amber)</span>
+        </div>
+        <canvas id="cmpTraceCanvas" height="250"></canvas>
+      </div>
+
+      <div class="grid-equal">
+        <div class="card" style="overflow-x:auto;">
+          <div class="card-title">Timing &amp; Spectral Metrics</div>
+          <table id="cmpTable">
+            <thead>
+              <tr><th>Metric</th><th>Signal A</th><th>Signal B</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="dark-card">
+          <div class="card-title" style="color:#eef5f9;">
+            <span>Overlaid Poincaré Plot</span>
+            <span class="dark-meta">RR[n] vs RR[n+1] (ms)</span>
+          </div>
+          <canvas id="cmpPoincareCanvas" height="280"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: FORMAT HELP & LIMITS -->
+    <section id="tab-help" class="tab-panel">
+      <div class="card">
+        <div class="card-title">Supported File Formats</div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr><th>Format</th><th>What’s Supported</th><th>Example Snippet</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>CSV / TSV / TXT</strong></td>
+                <td>Auto-detects comma, semicolon, tab, or whitespace delimiter. Optional header row. Auto-detects monotonic time column (<code>t</code>, <code>time</code>, <code>sec</code>, <code>ms</code>) to infer sampling rate <code>fs</code>. Supports multi-lead selection.</td>
+                <td><pre class="snippet">time,I,II
+0.000,-0.02,0.01
+0.002,0.01,0.05
+0.004,0.12,0.34</pre></td>
+              </tr>
+              <tr>
+                <td><strong>JSON</strong></td>
+                <td>Plain number array, <code>{signal, fs}</code>, <code>{X, fs}</code>, <code>{leads: {I:[...], II:[...]}, fs}</code>, or array of row objects.</td>
+                <td><pre class="snippet">{
+  "fs": 500,
+  "leads": { "II": [0.01, 0.04, 0.92, -0.21] }
+}</pre></td>
+              </tr>
+              <tr>
+                <td><strong>WFDB (.hea + .dat)</strong></td>
+                <td>Upload paired ASCII <code>.hea</code> header and binary <code>.dat</code> together. Supports <strong>Format 16</strong> (little-endian signed 16-bit) and <strong>Format 212</strong> (packed 12-bit two’s complement), multi-signal interleaving, and gain/baseline scaling.</td>
+                <td><pre class="snippet">rec01 2 360 3600
+rec01.dat 212 200 12 1024 0 0 0 MLII
+rec01.dat 212 200 12 1024 0 0 0 V5</pre></td>
+              </tr>
+              <tr>
+                <td><strong>Raw Paste</strong></td>
+                <td>Quickly paste comma-, space-, or newline-separated voltage samples with a custom <code>fs</code>.</td>
+                <td><pre class="snippet">-0.05 -0.02 0.14 0.88 -0.28 -0.06</pre></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="grid-equal">
+        <div class="card">
+          <div class="card-title">Signal Processing Pipeline</div>
+          <ol style="font-size:0.88rem;padding-left:18px;margin:0;line-height:1.55;">
+            <li><strong>Safe sanitization:</strong> Linearly interpolates NaN/Infinity values; warns if &gt;10% invalid.</li>
+            <li><strong>Filtering (optional):</strong> Moving-average baseline wander removal (~0.65 s window), light low-pass smoothing (~40 Hz cutoff equivalent), and z-score standardization.</li>
+            <li><strong>R-peak detection:</strong> Simplified Pan-Tompkins in pure JS (5–15 Hz difference-of-moving-averages bandpass → derivative² → 150 ms integration → adaptive dual-threshold with 220 ms refractory period → peak snap).</li>
+            <li><strong>Atrial residual spectrum:</strong> Linearly masks QRS complexes (±70 ms) and computes a DFT from 1–12 Hz (60–720 bpm) to measure flutter-band (3.5–5.8 Hz) peak &amp; spectral purity.</li>
+            <li><strong>Beat-averaged template:</strong> Aligns all beats on R-peak (−300 ms to +400 ms) to quantify coherent P-wave SNR (−220 ms to −90 ms).</li>
+          </ol>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Heuristic Criteria &amp; Limitations</div>
+          <ul style="font-size:0.88rem;padding-left:18px;margin:0;line-height:1.55;">
+            <li><strong>NSR:</strong> HR 60–100 bpm, regular RR (CV &lt; 0.12), QRS &lt; 120 ms, coherent P-wave.</li>
+            <li><strong>Bradycardia / Tachycardia:</strong> Regular rhythm with HR &lt; 60 bpm or HR &gt; 100 bpm.</li>
+            <li><strong>AFib-like:</strong> Irregularly irregular RR (CV ≥ 0.16, RMSSD ≥ 55 ms, pNN50 ≥ 25%), low P-wave coherence.</li>
+            <li><strong>AFL-like:</strong> Strong narrow peak in 210–350 bpm (3.5–5.8 Hz) atrial residual spectrum.</li>
+            <li><strong>Wide-QRS / PVC:</strong> Est. QRS ≥ 120 ms or premature beat (RR &lt; 0.78×median) with compensatory pause (&gt;1.2×median).</li>
+            <li><strong>Pause / AV Block-like:</strong> Any RR interval &gt; 2000 ms.</li>
+            <li><strong>Offline limitations:</strong> Single-file <code>.wfdb</code> ZIP archives and clinical 12-lead ML models are not bundled offline.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      Client-side heuristic analysis &amp; visualization · Research and learning only · Not a medical device or clinical diagnosis
+    </footer>
+  </div>
+
+  <script>
+  (function() {
+    'use strict';
+
+    // Global App State
+    const state = {
+      history: [],         // [{ id, name, source, fs, leads: { name: Float64Array }, rawLeadNames }]
+      activeRecord: null,
+      activeLead: null,
+      fs: 500,
+      invert: false,
+      filterOn: true,
+      winSec: 5,
+      panFrac: 0,
+      processed: null,     // output of analyzeSignal()
+      // Angles tab
+      angleDim: 6,
+      angleInvert: false,
+      tauMs: 30,
+      rotDeg: 35,
+      elevDeg: 22,
+      cursorFrac: 0.35,
+      playing: false,
+      playRaf: null
+    };
+
+    const $ = id => document.getElementById(id);
+
+    // Tab Navigation
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        $('tab-' + btn.dataset.tab).classList.add('active');
+        if (btn.dataset.tab === 'angles') { drawAnglesTab(); }
+        if (btn.dataset.tab === 'compare') { populateCompareSelects(); runComparison(); }
+        if (btn.dataset.tab === 'screen') { renderAllScreenPlots(); }
+      });
+    });
+
+    // Helper: HiDPI canvas sizing
+    function prepCanvas(canvas, heightPx) {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      const w = Math.max(120, Math.floor(rect.width || canvas.parentElement.clientWidth || 600));
+      const h = heightPx;
+      if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+        canvas.width = Math.floor(w * dpr);
+        canvas.height = Math.floor(h * dpr);
+        canvas.style.height = h + 'px';
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w, h };
+    }
+
+    // Seeded pseudo-random generator for reproducible demos
+    function mulberry32(a) {
+      return function() {
+        let t = a += 0x6D2B79F5;
+        t = Math.imul(t ^ t >>> 15, t | 1);
+        t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+      };
+    }
+
+    // Synthetic ECG Demo Generator
+    function generateDemo(type) {
+      const fs = 500;
+      const dur = 12;
+      const N = fs * dur;
+      const sig = new Float64Array(N);
+      const rand = mulberry32(type.charCodeAt(0) * 997 + type.length * 131);
+
+      const gauss = (t, mu, s, amp) => amp * Math.exp(-0.5 * Math.pow((t - mu) / s, 2));
+      function addBeat(arr, t0, opts = {}) {
+        const wide = opts.wide || false;
+        const pAmp = opts.pAmp !== undefined ? opts.pAmp : 0.14;
+        const qrsW = wide ? 0.032 : 0.011;
+        const rAmp = wide ? 0.95 : 1.05;
+        const sAmp = wide ? -0.45 : -0.25;
+        const tAmp = wide ? -0.35 : 0.28;
+        const tOff = wide ? 0.26 : 0.22;
+        const start = Math.max(0, Math.floor((t0 - 0.28) * fs));
+        const end = Math.min(N - 1, Math.floor((t0 + 0.42) * fs));
+        for (let i = start; i <= end; i++) {
+          const dt = i / fs - t0;
+          let v = 0;
+          if (pAmp !== 0) v += gauss(dt, -0.155, 0.022, pAmp);
+          v += gauss(dt, -0.022, wide ? 0.018 : 0.008, -0.12);
+          v += gauss(dt, 0, qrsW, rAmp);
+          v += gauss(dt, wide ? 0.048 : 0.024, wide ? 0.022 : 0.009, sAmp);
+          v += gauss(dt, tOff, wide ? 0.055 : 0.042, tAmp);
+          arr[i] += v;
+        }
+      }
+
+      let label = '';
+      if (type === 'nsr') {
+        label = 'Demo · Normal Sinus Rhythm (~72 bpm)';
+        let t = 0.5;
+        while (t < dur - 0.4) {
+          addBeat(sig, t);
+          t += 0.833 + (rand() - 0.5) * 0.025;
+        }
+      } else if (type === 'afib') {
+        label = 'Demo · Atrial Fibrillation (~95 bpm)';
+        // Add irregular fibrillatory baseline
+        for (let i = 0; i < N; i++) {
+          const tt = i / fs;
+          sig[i] += 0.045 * Math.sin(2 * Math.PI * 6.3 * tt) + 0.035 * Math.sin(2 * Math.PI * 7.8 * tt + 1.2) + (rand() - 0.5) * 0.035;
+        }
+        let t = 0.4;
+        while (t < dur - 0.3) {
+          addBeat(sig, t, { pAmp: 0 });
+          t += 0.42 + rand() * 0.46; // irregularly irregular
+        }
+      } else if (type === 'afl') {
+        label = 'Demo · Atrial Flutter (~100 bpm 3:1)';
+        // Classic ~294 bpm (4.9 Hz) sawtooth F-waves
+        const fAtrial = 4.9;
+        for (let i = 0; i < N; i++) {
+          const phase = ((i / fs) * fAtrial) % 1;
+          sig[i] += 0.16 * (1 - 2 * phase) + 0.02 * Math.sin(2 * Math.PI * fAtrial * (i / fs));
+        }
+        let t = 0.4;
+        while (t < dur - 0.3) {
+          addBeat(sig, t, { pAmp: 0 });
+          t += 0.612 + (rand() - 0.5) * 0.015;
+        }
+      } else if (type === 'brady') {
+        label = 'Demo · Sinus Bradycardia (~46 bpm)';
+        let t = 0.6;
+        while (t < dur - 0.4) {
+          addBeat(sig, t);
+          t += 1.30 + (rand() - 0.5) * 0.03;
+        }
+      } else if (type === 'tachy') {
+        label = 'Demo · Sinus Tachycardia (~128 bpm)';
+        let t = 0.35;
+        while (t < dur - 0.3) {
+          addBeat(sig, t);
+          t += 0.468 + (rand() - 0.5) * 0.012;
+        }
+      } else if (type === 'pvc') {
+        label = 'Demo · Wide-QRS / PVCs';
+        let t = 0.5;
+        let idx = 0;
+        while (t < dur - 0.4) {
+          if (idx % 4 === 2) {
+            addBeat(sig, t, { wide: true, pAmp: 0 });
+            t += 1.15; // compensatory pause
+          } else {
+            addBeat(sig, t);
+            t += (idx % 4 === 1) ? 0.52 : 0.84;
+          }
+          idx++;
+        }
+      }
+
+      // Slight baseline wander + realistic sensor noise
+      for (let i = 0; i < N; i++) {
+        sig[i] += 0.03 * Math.sin(2 * Math.PI * 0.18 * (i / fs)) + (rand() - 0.5) * 0.02;
+      }
+
+      return {
+        id: 'demo-' + type,
+        name: label,
+        source: 'synthetic',
+        fs,
+        leads: { II: sig },
+        rawLeadNames: ['II']
+      };
+    }
+
+    // Signal Sanitization
+    function sanitizeSignal(rawArr) {
+      const n = rawArr.length;
+      const out = new Float64Array(n);
+      let badCount = 0;
+      let firstValid = -1;
+      for (let i = 0; i < n; i++) {
+        const v = Number(rawArr[i]);
+        if (Number.isFinite(v)) {
+          out[i] = v;
+          if (firstValid === -1) firstValid = i;
+        } else {
+          out[i] = NaN;
+          badCount++;
+        }
+      }
+      if (firstValid === -1) return { data: new Float64Array(n), badFrac: 1 };
+      for (let i = 0; i < firstValid; i++) out[i] = out[firstValid];
+      let lastValid = firstValid;
+      for (let i = firstValid + 1; i < n; i++) {
+        if (Number.isNaN(out[i])) continue;
+        if (i > lastValid + 1) {
+          const a = out[lastValid], b = out[i], span = i - lastValid;
+          for (let k = 1; k < span; k++) out[lastValid + k] = a + (b - a) * (k / span);
+        }
+        lastValid = i;
+      }
+      for (let i = lastValid + 1; i < n; i++) out[i] = out[lastValid];
+      return { data: out, badFrac: badCount / Math.max(1, n) };
+    }
+
+    // Fast moving average
+    function movingAvg(arr, win) {
+      const w = Math.max(1, Math.floor(win));
+      const n = arr.length;
+      const out = new Float64Array(n);
+      const half = Math.floor(w / 2);
+      const csum = new Float64Array(n + 1);
+      for (let i = 0; i < n; i++) csum[i + 1] = csum[i] + arr[i];
+      for (let i = 0; i < n; i++) {
+        const a = Math.max(0, i - half);
+        const b = Math.min(n, i + half + 1);
+        out[i] = (csum[b] - csum[a]) / (b - a);
+      }
+      return out;
+    }
+
+    function meanStd(arr) {
+      const n = arr.length;
+      if (n === 0) return { mean: 0, std: 1 };
+      let s = 0;
+      for (let i = 0; i < n; i++) s += arr[i];
+      const m = s / n;
+      let v = 0;
+      for (let i = 0; i < n; i++) v += (arr[i] - m) * (arr[i] - m);
+      const sd = Math.sqrt(v / n);
+      return { mean: m, std: sd || 1e-9 };
+    }
+
+    // Complete Signal Processing & Heuristic Screening
+    function analyzeSignal(rawInput, fs, options = {}) {
+      const { invert = false, filterOn = true } = options;
+      const { data: cleanRaw, badFrac } = sanitizeSignal(rawInput);
+      const n = cleanRaw.length;
+      const working = new Float64Array(n);
+      for (let i = 0; i < n; i++) working[i] = invert ? -cleanRaw[i] : cleanRaw[i];
+
+      let sig = working;
+      if (filterOn && n > 10) {
+        // Baseline wander removal (~0.65 s window)
+        const baseWin = Math.max(5, Math.round(fs * 0.65));
+        const baseline = movingAvg(working, baseWin);
+        const hp = new Float64Array(n);
+        for (let i = 0; i < n; i++) hp[i] = working[i] - baseline[i];
+        // Light low-pass smoothing (~40 Hz cutoff equivalent)
+        const lpWin = Math.max(1, Math.round(fs / 80));
+        const lp = lpWin > 1 ? movingAvg(hp, lpWin) : hp;
+        const { mean, std } = meanStd(lp);
+        sig = new Float64Array(n);
+        if (std > 1e-7) {
+          for (let i = 0; i < n; i++) sig[i] = (lp[i] - mean) / std;
+        }
+      }
+
+      const { std: rawStd } = meanStd(working);
+      const isFlat = rawStd < 1e-7 || n < Math.round(fs * 2);
+
+      // R-Peak Detection (simplified Pan-Tompkins)
+      const peaks = [];
+      if (!isFlat) {
+        const bpFast = movingAvg(sig, Math.max(1, Math.round(fs * 0.018)));
+        const bpSlow = movingAvg(sig, Math.max(3, Math.round(fs * 0.095)));
+        const bp = new Float64Array(n);
+        for (let i = 0; i < n; i++) bp[i] = bpFast[i] - bpSlow[i];
+        const derivSq = new Float64Array(n);
+        for (let i = 1; i < n; i++) {
+          const d = bp[i] - bp[i - 1];
+          derivSq[i] = d * d;
+        }
+        const mwi = movingAvg(derivSq, Math.max(3, Math.round(fs * 0.14)));
+        // Robust threshold
+        let maxMwi = 0;
+        const sortedSample = [];
+        const step = Math.max(1, Math.floor(n / 1000));
+        for (let i = 0; i < n; i += step) sortedSample.push(mwi[i]);
+        sortedSample.sort((a, b) => a - b);
+        const p98 = sortedSample[Math.floor(sortedSample.length * 0.98)] || 0;
+        const p50 = sortedSample[Math.floor(sortedSample.length * 0.50)] || 0;
+        maxMwi = Math.max(p98, p50 * 4);
+        const thr = Math.max(p50 * 2.5, maxMwi * 0.28);
+        const refrac = Math.round(fs * 0.22);
+        const snap = Math.round(fs * 0.06);
+
+        let i = Math.round(fs * 0.08);
+        const endIdx = n - Math.round(fs * 0.08);
+        while (i < endIdx) {
+          if (mwi[i] > thr) {
+            // Find local max in mwi window
+            let mIdx = i;
+            let j = i;
+            while (j < endIdx && mwi[j] > thr * 0.6 && j - i < refrac) {
+              if (mwi[j] > mwi[mIdx]) mIdx = j;
+              j++;
+            }
+            // Snap to local max of |sig|
+            let best = mIdx;
+            const sA = Math.max(1, mIdx - snap);
+            const sB = Math.min(n - 2, mIdx + snap);
+            for (let k = sA; k <= sB; k++) {
+              if (Math.abs(sig[k]) > Math.abs(sig[best])) best = k;
+            }
+            if (peaks.length === 0 || best - peaks[peaks.length - 1] >= refrac) {
+              peaks.push(best);
+            }
+            i = best + refrac;
+          } else {
+            i++;
+          }
+        }
+      }
+
+      // RR intervals (ms)
+      const rrAll = [];
+      const rrClean = [];
+      for (let k = 1; k < peaks.length; k++) {
+        const ms = ((peaks[k] - peaks[k - 1]) / fs) * 1000;
+        rrAll.push(ms);
+        if (ms >= 250 && ms <= 3000) rrClean.push(ms);
+      }
+
+      const median = arr => {
+        if (!arr.length) return 0;
+        const s = [...arr].sort((a, b) => a - b);
+        const m = Math.floor(s.length / 2);
+        return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+      };
+
+      const medRR = median(rrClean);
+      const meanRR = rrClean.length ? rrClean.reduce((a, b) => a + b, 0) / rrClean.length : 0;
+      const hr = meanRR > 0 ? 60000 / meanRR : 0;
+
+      let sdnn = 0, rmssd = 0, pnn50 = 0;
+      if (rrClean.length >= 2) {
+        sdnn = Math.sqrt(rrClean.reduce((a, x) => a + (x - meanRR) ** 2, 0) / rrClean.length);
+        let sqDiff = 0, nn50 = 0;
+        for (let k = 1; k < rrClean.length; k++) {
+          const d = Math.abs(rrClean[k] - rrClean[k - 1]);
+          sqDiff += d * d;
+          if (d > 50) nn50++;
+        }
+        rmssd = Math.sqrt(sqDiff / (rrClean.length - 1));
+        pnn50 = (nn50 / (rrClean.length - 1)) * 100;
+      }
+      const cv = meanRR > 0 ? sdnn / meanRR : 0;
+
+      // QRS duration estimation
+      const qrsWidths = [];
+      for (const p of peaks) {
+        const amp = Math.abs(sig[p]);
+        if (amp < 0.2) continue;
+        const t20 = amp * 0.22;
+        const maxSide = Math.round(fs * 0.10);
+        let l = p, r = p;
+        while (l > 0 && p - l < maxSide && Math.abs(sig[l]) > t20) l--;
+        while (r < n - 1 && r - p < maxSide && Math.abs(sig[r]) > t20) r++;
+        qrsWidths.push(((r - l) / fs) * 1000);
+      }
+      const qrsMs = qrsWidths.length ? median(qrsWidths) : 0;
+
+      // Pause & Premature Beat Detection
+      const hasPause = rrAll.some(r => r > 2000);
+      let pvcCount = 0;
+      if (medRR > 0) {
+        for (let k = 0; k < rrClean.length - 1; k++) {
+          if (rrClean[k] < 0.78 * medRR && rrClean[k + 1] > 1.2 * medRR) pvcCount++;
+        }
+      }
+
+      // Beat-averaged template (-300 ms to +400 ms)
+      const preS = Math.round(fs * 0.30);
+      const postS = Math.round(fs * 0.40);
+      const tLen = preS + postS;
+      const template = new Float64Array(tLen);
+      let tCount = 0;
+      const beatsForP = [];
+      for (const p of peaks) {
+        if (p - preS >= 0 && p + postS < n) {
+          for (let j = 0; j < tLen; j++) template[j] += sig[p - preS + j];
+          beatsForP.push(p);
+          tCount++;
+        }
+      }
+      if (tCount > 0) {
+        for (let j = 0; j < tLen; j++) template[j] /= tCount;
+      }
+
+      // P-wave coherence in -220 ms to -90 ms prior to R
+      let pCoherence = 0;
+      if (tCount >= 3) {
+        const pStart = Math.max(0, preS - Math.round(fs * 0.22));
+        const pEnd = Math.max(pStart + 1, preS - Math.round(fs * 0.09));
+        let avgPow = 0, totalVar = 0;
+        for (let j = pStart; j < pEnd; j++) {
+          avgPow += template[j] * template[j];
+          let v = 0;
+          for (const p of beatsForP) {
+            const d = sig[p - preS + j] - template[j];
+            v += d * d;
+          }
+          totalVar += v / tCount;
+        }
+        const mAvg = avgPow / (pEnd - pStart);
+        const mVar = totalVar / (pEnd - pStart);
+        pCoherence = mVar > 1e-6 ? Math.min(1, mAvg / (mAvg + mVar * 0.35)) : 0;
+      }
+
+      // Atrial residual baseline spectrum (QRS masked ±70 ms)
+      let flutterPeakBpm = 0, flutterRatio = 0, flutterPurity = 0;
+      if (!isFlat && n > fs * 3) {
+        const resid = new Float64Array(sig);
+        const maskHalf = Math.round(fs * 0.07);
+        for (const p of peaks) {
+          const a = Math.max(0, p - maskHalf);
+          const b = Math.min(n - 1, p + maskHalf);
+          const va = resid[a], vb = resid[b];
+          const span = Math.max(1, b - a);
+          for (let k = a; k <= b; k++) resid[k] = va + (vb - va) * ((k - a) / span);
+        }
+        // Downsample to ~40 Hz for fast DFT
+        const dsStep = Math.max(1, Math.floor(fs / 40));
+        const dsFs = fs / dsStep;
+        const ds = [];
+        for (let i = 0; i < n && ds.length < 480; i += dsStep) ds.push(resid[i]);
+        const M = ds.length;
+        const freqs = [];
+        let totPow = 0, flPow = 0, maxFl = 0, maxFlFreq = 0;
+        for (let f = 1.0; f <= 12.0; f += 0.15) {
+          let re = 0, im = 0;
+          const w = (2 * Math.PI * f) / dsFs;
+          for (let k = 0; k < M; k++) {
+            const ang = w * k;
+            re += ds[k] * Math.cos(ang);
+            im -= ds[k] * Math.sin(ang);
+          }
+          const pow = (re * re + im * im) / (M * M);
+          freqs.push({ f, pow });
+          totPow += pow;
+          if (f >= 3.5 && f <= 5.8) {
+            flPow += pow;
+            if (pow > maxFl) { maxFl = pow; maxFlFreq = f; }
+          }
+        }
+        flutterRatio = totPow > 0 ? flPow / totPow : 0;
+        const meanFl = flPow / Math.max(1, (5.8 - 3.5) / 0.15);
+        flutterPurity = meanFl > 0 ? maxFl / meanFl : 0;
+        flutterPeakBpm = Math.round(maxFlFreq * 60);
+      }
+
+      // Signal Quality Index (SQI)
+      let sqi = 'Good';
+      if (isFlat || peaks.length < 3 || badFrac > 0.25) sqi = 'Low';
+      else if (peaks.length < 5 || badFrac > 0.10 || cv > 0.55) sqi = 'Fair';
+
+      // Heuristic pattern scores (0-100, NOT probabilities)
+      const scores = [
+        { key: 'nsr', name: 'Normal Sinus Rhythm (NSR)', score: 0, tone: 'teal' },
+        { key: 'afib', name: 'Atrial Fibrillation (AFib-like)', score: 0, tone: 'coral' },
+        { key: 'afl', name: 'Atrial Flutter (AFL-like)', score: 0, tone: 'amber' },
+        { key: 'brady', name: 'Sinus Bradycardia (<60 bpm)', score: 0, tone: 'amber' },
+        { key: 'tachy', name: 'Sinus Tachycardia (>100 bpm)', score: 0, tone: 'amber' },
+        { key: 'pvc', name: 'Ectopic / PVC / Wide-QRS', score: 0, tone: 'coral' },
+        { key: 'pause', name: 'Pause / AV Block-like Alert', score: 0, tone: 'coral' }
+      ];
+
+      const setS = (k, v) => {
+        const item = scores.find(s => s.key === k);
+        if (item) item.score = Math.max(0, Math.min(100, Math.round(v)));
+      };
+
+      if (sqi !== 'Low') {
+        const isRegular = cv < 0.12 && rmssd < 45;
+        const isIrreg = cv >= 0.15 || rmssd >= 55 || pnn50 >= 25;
+
+        // NSR
+        let nsrS = 10;
+        if (hr >= 60 && hr <= 100) nsrS += 35;
+        if (isRegular) nsrS += 25;
+        if (qrsMs > 0 && qrsMs < 120) nsrS += 15;
+        nsrS += pCoherence * 15;
+        if (flutterPurity > 4.2 && flutterRatio > 0.30) nsrS -= 35;
+        if (pvcCount > 0) nsrS -= 20;
+        setS('nsr', nsrS);
+
+        // AFib
+        let afS = 5;
+        if (isIrreg) afS += 45;
+        if (cv >= 0.20) afS += 20;
+        if (pnn50 >= 30) afS += 15;
+        if (pCoherence < 0.45) afS += 15;
+        if (pvcCount >= 2 && isRegular) afS -= 20;
+        setS('afib', afS);
+
+        // AFL
+        let aflS = 5;
+        if (flutterPurity >= 3.0) aflS += 35;
+        if (flutterPurity >= 4.5) aflS += 20;
+        if (flutterRatio >= 0.28) aflS += 25;
+        if (flutterPeakBpm >= 230 && flutterPeakBpm <= 340) aflS += 15;
+        setS('afl', aflS);
+
+        // Bradycardia
+        let brS = 5;
+        if (hr > 0 && hr < 60) brS += 65;
+        if (hr > 0 && hr < 50) brS += 15;
+        if (isRegular) brS += 15;
+        setS('brady', brS);
+
+        // Tachycardia
+        let taS = 5;
+        if (hr > 100) taS += 65;
+        if (hr > 115) taS += 15;
+        if (isRegular) taS += 15;
+        setS('tachy', taS);
+
+        // PVC / Wide-QRS
+        let pvS = 5;
+        if (pvcCount >= 1) pvS += 40 + Math.min(30, pvcCount * 15);
+        if (qrsMs >= 120) pvS += 40;
+        setS('pvc', pvS);
+
+        // Pause
+        setS('pause', hasPause ? 90 : 0);
+      }
+
+      const sortedScores = [...scores].sort((a, b) => b.score - a.score);
+      let top = sortedScores[0];
+      if (sqi === 'Low') {
+        top = { key: 'low', name: 'Signal Quality Too Low / Inconclusive', score: 0, tone: 'amber' };
+      }
+
+      // Explainable bullets
+      const reasons = [];
+      if (sqi === 'Low') {
+        reasons.push(`Insufficient usable signal or too few beats detected (${peaks.length} beats, bad fraction ${(badFrac * 100).toFixed(1)}%).`);
+      } else {
+        reasons.push(`Heart rate is <strong>${hr.toFixed(1)} bpm</strong> (median RR ${medRR.toFixed(0)} ms across ${rrClean.length} clean intervals).`);
+        reasons.push(`Timing variability: RR CV = <strong>${(cv * 100).toFixed(1)}%</strong>, RMSSD = <strong>${rmssd.toFixed(0)} ms</strong>, pNN50 = <strong>${pnn50.toFixed(0)}%</strong> (${cv < 0.12 ? 'regular' : 'irregular'} pattern).`);
+        reasons.push(`Estimated QRS width is <strong>${qrsMs.toFixed(0)} ms</strong> (${qrsMs < 120 ? 'narrow <120 ms' : 'wide ≥120 ms'}).`);
+        reasons.push(`Atrial residual 3.5–5.8 Hz band power ratio = <strong>${(flutterRatio * 100).toFixed(0)}%</strong>, peak <strong>${flutterPeakBpm} bpm</strong> (purity ${flutterPurity.toFixed(1)}×).`);
+        reasons.push(`Beat-averaged P-wave coherence (−220 to −90 ms) = <strong>${(pCoherence * 100).toFixed(0)}%</strong>.`);
+        if (pvcCount > 0) reasons.push(`Detected <strong>${pvcCount}</strong> premature beat(s) followed by a compensatory pause.`);
+        if (hasPause) reasons.push(`Detected at least one long RR interval (>2.0 s).`);
+      }
+
+      return {
+        sig, raw: working, fs, n, badFrac, peaks, rrAll, rrClean,
+        hr, medRR, meanRR, sdnn, rmssd, pnn50, cv, qrsMs,
+        flutterPeakBpm, flutterRatio, flutterPurity, pCoherence,
+        pvcCount, hasPause, sqi, scores, top, reasons, template, preS, postS
+      };
+    }
+
+    // Load Record into App
+    function loadRecord(rec) {
+      state.activeRecord = rec;
+      state.fs = rec.fs || 500;
+      $('fsInput').value = state.fs;
+
+      const leadSel = $('leadSelect');
+      leadSel.innerHTML = '';
+      rec.rawLeadNames.forEach(name => {
+        const opt = document.createElement('option');
+        opt.value = name;
+        opt.textContent = name;
+        leadSel.appendChild(opt);
+      });
+      state.activeLead = rec.rawLeadNames[0];
+      state.panFrac = 0;
+      $('panSlider').value = 0;
+
+      // Save in history (avoid duplicate demo IDs)
+      const exists = state.history.findIndex(h => h.id === rec.id);
+      if (exists >= 0) state.history[exists] = rec;
+      else state.history.unshift(rec);
+
+      runAnalysisAndRender();
+    }
+
+    function runAnalysisAndRender() {
+      if (!state.activeRecord) return;
+      const arr = state.activeRecord.leads[state.activeLead];
+      if (!arr) return;
+      state.processed = analyzeSignal(arr, state.fs, {
+        invert: state.invert,
+        filterOn: state.filterOn
+      });
+
+      const wEl = $('uploadWarn');
+      if (state.processed.badFrac > 0.10) {
+        wEl.style.display = 'block';
+        wEl.textContent = `Warning: ${(state.processed.badFrac * 100).toFixed(1)}% of samples were NaN/invalid and were linearly interpolated.`;
+      } else {
+        wEl.style.display = 'none';
+      }
+
+      updateScreeningUI();
+      renderAllScreenPlots();
+      drawAnglesTab();
+      populateCompareSelects();
+    }
+
+    function updateScreeningUI() {
+      const p = state.processed;
+      if (!p) return;
+      const vb = $('verdictBox');
+      vb.className = 'verdict-box' + (p.top.tone === 'amber' ? ' amber' : p.top.tone === 'coral' ? ' coral' : '');
+      $('verdictLabel').textContent = p.top.name;
+      $('verdictScore').textContent = p.top.key === 'low' ? 'Low SQI' : `${p.top.score}% match`;
+
+      const bars = $('patternBars');
+      bars.innerHTML = p.scores.map(s => `
+        <div class="pattern-row">
+          <div class="pattern-head"><span>${s.name}</span><span>${s.score}/100</span></div>
+          <div class="bar-track"><div class="bar-fill ${s.tone === 'amber' ? 'amber' : s.tone === 'coral' ? 'coral' : ''}" style="width:${s.score}%"></div></div>
+        </div>
+      `).join('');
+
+      const metrics = [
+        ['Heart Rate', p.hr ? p.hr.toFixed(1) + ' bpm' : '—'],
+        ['Detected Beats', String(p.peaks.length)],
+        ['Median RR', p.medRR ? p.medRR.toFixed(0) + ' ms' : '—'],
+        ['SDNN', p.sdnn ? p.sdnn.toFixed(0) + ' ms' : '—'],
+        ['RMSSD', p.rmssd ? p.rmssd.toFixed(0) + ' ms' : '—'],
+        ['pNN50', p.rrClean.length >= 2 ? p.pnn50.toFixed(0) + '%' : '—'],
+        ['RR CV (SD/Mean)', (p.cv * 100).toFixed(1) + '%'],
+        ['Est. QRS Width', p.qrsMs ? p.qrsMs.toFixed(0) + ' ms' : '—'],
+        ['Atrial 4–6 Hz Peak', p.flutterPeakBpm ? `${p.flutterPeakBpm} bpm (${(p.flutterRatio * 100).toFixed(0)}%)` : '—'],
+        ['Signal Quality (SQI)', p.sqi]
+      ];
+      $('metricsGrid').innerHTML = metrics.map(([k, v]) => `
+        <div class="metric-box"><div class="metric-k">${k}</div><div class="metric-v">${v}</div></div>
+      `).join('');
+
+      $('explainList').innerHTML = p.reasons.map(r => `<li>${r}</li>`).join('');
+    }
+
+    // Drawing ECG Trace + Mini Plots
+    let lastPlotBounds = null;
+    function renderAllScreenPlots() {
+      const p = state.processed;
+      if (!p) return;
+      const dur = p.n / p.fs;
+      $('ecgTitle').textContent = state.activeRecord.name;
+      $('ecgMeta').textContent = `Lead ${state.activeLead} · ${p.fs} Hz · ${dur.toFixed(1)} s · ${p.n} samples`;
+
+      const { ctx, w, h } = prepCanvas($('ecgCanvas'), 260);
+      ctx.fillStyle = '#061524';
+      ctx.fillRect(0, 0, w, h);
+
+      const winSec = state.winSec === 0 ? dur : Math.min(dur, state.winSec);
+      const maxStart = Math.max(0, dur - winSec);
+      const startSec = maxStart * state.panFrac;
+      const endSec = startSec + winSec;
+      $('panLabel').textContent = `${startSec.toFixed(1)}–${endSec.toFixed(1)} s`;
+
+      const iStart = Math.max(0, Math.floor(startSec * p.fs));
+      const iEnd = Math.min(p.n - 1, Math.ceil(endSec * p.fs));
+
+      // Grid: minor 0.2s, major 1.0s
+      const padL = 8, padR = 8, padT = 18, padB = 22;
+      const pw = w - padL - padR;
+      const ph = h - padT - padB;
+      const xOf = tSec => padL + ((tSec - startSec) / Math.max(0.001, winSec)) * pw;
+
+      const tMinor0 = Math.floor(startSec / 0.2) * 0.2;
+      ctx.lineWidth = 1;
+      for (let t = tMinor0; t <= endSec + 0.001; t += 0.2) {
+        const x = xOf(t);
+        const isMajor = Math.abs(Math.round(t) - t) < 0.01;
+        ctx.strokeStyle = isMajor ? 'rgba(160,189,206,0.28)' : 'rgba(160,189,206,0.10)';
+        ctx.beginPath();
+        ctx.moveTo(x, padT);
+        ctx.lineTo(x, h - padB);
+        ctx.stroke();
+        if (isMajor && t >= startSec - 0.01) {
+          ctx.fillStyle = '#a0bdce';
+          ctx.font = '11px ui-monospace, monospace';
+          ctx.fillText(t.toFixed(0) + 's', x + 3, h - 6);
+        }
+      }
+
+      // Vertical scale
+      let ymin = Infinity, ymax = -Infinity;
+      for (let i = iStart; i <= iEnd; i++) {
+        if (p.sig[i] < ymin) ymin = p.sig[i];
+        if (p.sig[i] > ymax) ymax = p.sig[i];
+      }
+      if (!Number.isFinite(ymin) || ymax - ymin < 1e-6) { ymin = -1; ymax = 1; }
+      const margin = (ymax - ymin) * 0.12;
+      ymin -= margin; ymax += margin;
+      const yOf = v => padT + (1 - (v - ymin) / (ymax - ymin)) * ph;
+
+      // Baseline line
+      ctx.strokeStyle = 'rgba(160,189,206,0.18)';
+      ctx.beginPath();
+      ctx.moveTo(padL, yOf(0));
+      ctx.lineTo(w - padR, yOf(0));
+      ctx.stroke();
+
+      // Waveform
+      ctx.strokeStyle = '#6fe3f2';
+      ctx.lineWidth = 1.75;
+      ctx.beginPath();
+      const step = Math.max(1, Math.floor((iEnd - iStart) / (pw * 2)));
+      for (let i = iStart; i <= iEnd; i += step) {
+        const x = xOf(i / p.fs);
+        const y = yOf(p.sig[i]);
+        if (i === iStart) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      // R-peaks
+      ctx.fillStyle = '#ffcb6b';
+      for (const pk of p.peaks) {
+        if (pk >= iStart && pk <= iEnd) {
+          const x = xOf(pk / p.fs);
+          const y = yOf(p.sig[pk]);
+          ctx.beginPath();
+          ctx.arc(x, y, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      lastPlotBounds = { padL, padT, pw, ph, startSec, endSec, winSec };
+
+      drawRRCanvas(p);
+      drawPoincareCanvas($('poincareCanvas'), p.rrClean, '#6fe3f2', 140);
+      drawTemplateCanvas(p);
+    }
+
+    function drawRRCanvas(p) {
+      const { ctx, w, h } = prepCanvas($('rrCanvas'), 140);
+      ctx.fillStyle = '#061524';
+      ctx.fillRect(0, 0, w, h);
+      const rr = p.rrClean;
+      if (rr.length < 2) {
+        ctx.fillStyle = '#a0bdce';
+        ctx.font = '12px system-ui, sans-serif';
+        ctx.fillText('Insufficient RR intervals', 14, h / 2);
+        return;
+      }
+      const padL = 38, padR = 12, padT = 14, padB = 20;
+      const minR = Math.max(200, Math.min(...rr) - 60);
+      const maxR = Math.min(2500, Math.max(...rr) + 60);
+      ctx.strokeStyle = 'rgba(160,189,206,0.16)';
+      ctx.lineWidth = 1;
+      for (let g = 0; g <= 2; g++) {
+        const y = padT + (g / 2) * (h - padT - padB);
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+        const val = maxR - (g / 2) * (maxR - minR);
+        ctx.fillStyle = '#a0bdce';
+        ctx.font = '10px ui-monospace, monospace';
+        ctx.fillText(Math.round(val), 4, y + 3);
+      }
+      ctx.strokeStyle = '#6fe3f2';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      rr.forEach((v, i) => {
+        const x = padL + (i / (rr.length - 1)) * (w - padL - padR);
+        const y = padT + (1 - (v - minR) / Math.max(1, maxR - minR)) * (h - padT - padB);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+      ctx.fillStyle = '#ffcb6b';
+      rr.forEach((v, i) => {
+        const x = padL + (i / (rr.length - 1)) * (w - padL - padR);
+        const y = padT + (1 - (v - minR) / Math.max(1, maxR - minR)) * (h - padT - padB);
+        ctx.beginPath(); ctx.arc(x, y, 2.5, 0, Math.PI * 2); ctx.fill();
+      });
+    }
+
+    function drawPoincareCanvas(canvas, rr, color, heightPx, rr2 = null, color2 = '#ffcb6b') {
+      const { ctx, w, h } = prepCanvas(canvas, heightPx);
+      ctx.fillStyle = '#061524';
+      ctx.fillRect(0, 0, w, h);
+      const all = rr2 ? [...rr, ...rr2] : rr;
+      if (all.length < 2) {
+        ctx.fillStyle = '#a0bdce';
+        ctx.font = '11px system-ui, sans-serif';
+        ctx.fillText('Need ≥2 RR', 12, h / 2);
+        return;
+      }
+      const pad = 20;
+      const minR = Math.max(250, Math.min(...all) - 50);
+      const maxR = Math.min(2400, Math.max(...all) + 50);
+      const mapX = v => pad + ((v - minR) / Math.max(1, maxR - minR)) * (w - pad * 2);
+      const mapY = v => h - pad - ((v - minR) / Math.max(1, maxR - minR)) * (h - pad * 2);
+      ctx.strokeStyle = 'rgba(160,189,206,0.22)';
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath(); ctx.moveTo(mapX(minR), mapY(minR)); ctx.lineTo(mapX(maxR), mapY(maxR)); ctx.stroke();
+      ctx.setLineDash([]);
+
+      const plotSet = (arr, col) => {
+        ctx.fillStyle = col;
+        for (let i = 0; i < arr.length - 1; i++) {
+          ctx.beginPath();
+          ctx.arc(mapX(arr[i]), mapY(arr[i + 1]), 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      };
+      plotSet(rr, color);
+      if (rr2) plotSet(rr2, color2);
+    }
+
+    function drawTemplateCanvas(p) {
+      const { ctx, w, h } = prepCanvas($('templateCanvas'), 145);
+      ctx.fillStyle = '#061524';
+      ctx.fillRect(0, 0, w, h);
+      const tmpl = p.template;
+      if (!tmpl || tmpl.length < 10) return;
+      let mn = Math.min(...tmpl), mx = Math.max(...tmpl);
+      if (mx - mn < 1e-6) { mn = -1; mx = 1; }
+      const pad = 16;
+      const xOf = i => pad + (i / (tmpl.length - 1)) * (w - pad * 2);
+      const yOf = v => h - pad - ((v - mn) / (mx - mn)) * (h - pad * 2);
+
+      // Highlight P-wave window (-220 to -90 ms)
+      const p1 = Math.max(0, p.preS - Math.round(p.fs * 0.22));
+      const p2 = Math.max(p1 + 1, p.preS - Math.round(p.fs * 0.09));
+      ctx.fillStyle = 'rgba(0, 120, 135, 0.22)';
+      ctx.fillRect(xOf(p1), pad, xOf(p2) - xOf(p1), h - pad * 2);
+      ctx.fillStyle = '#a0bdce';
+      ctx.font = '10px system-ui, sans-serif';
+      ctx.fillText('P-window', xOf(p1) + 4, pad + 11);
+
+      ctx.strokeStyle = '#6fe3f2';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let i = 0; i < tmpl.length; i++) {
+        const x = xOf(i), y = yOf(tmpl[i]);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+
+    // Hover Tooltip on ECG Canvas
+    $('ecgCanvas').addEventListener('mousemove', e => {
+      if (!lastPlotBounds || !state.processed) return;
+      const rect = $('ecgCanvas').getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const { padL, pw, startSec, winSec } = lastPlotBounds;
+      const tSec = startSec + ((mx - padL) / pw) * winSec;
+      const idx = Math.max(0, Math.min(state.processed.n - 1, Math.round(tSec * state.processed.fs)));
+      const val = state.processed.sig[idx];
+      const tip = $('ecgTooltip');
+      tip.style.display = 'block';
+      tip.style.left = Math.min(rect.width - 140, Math.max(8, mx + 12)) + 'px';
+      tip.style.top = '10px';
+      tip.textContent = `t=${tSec.toFixed(3)}s  v=${val.toFixed(3)} ${state.filterOn ? 'z' : 'u'}`;
+    });
+    $('ecgCanvas').addEventListener('mouseleave', () => { $('ecgTooltip').style.display = 'none'; });
+
+    // Controls Listeners
+    $('leadSelect').addEventListener('change', e => { state.activeLead = e.target.value; runAnalysisAndRender(); });
+    $('fsInput').addEventListener('change', e => {
+      const v = Math.max(50, Math.min(5000, Number(e.target.value) || 500));
+      state.fs = v; e.target.value = v; runAnalysisAndRender();
+    });
+    $('invertToggle').addEventListener('change', e => { state.invert = e.target.checked; runAnalysisAndRender(); });
+    $('filterToggle').addEventListener('change', e => { state.filterOn = e.target.checked; runAnalysisAndRender(); });
+    document.querySelectorAll('[data-win]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-win]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.winSec = Number(btn.dataset.win);
+        renderAllScreenPlots();
+      });
+    });
+    $('panSlider').addEventListener('input', e => {
+      state.panFrac = Number(e.target.value) / 1000;
+      renderAllScreenPlots();
+    });
+
+    // Demo Buttons
+    document.querySelectorAll('[data-demo]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        $('uploadError').style.display = 'none';
+        loadRecord(generateDemo(btn.dataset.demo));
+      });
+    });
+
+    // Paste Raw Numbers
+    $('loadPasteBtn').addEventListener('click', () => {
+      const txt = $('pasteInput').value.trim();
+      if (!txt) return showError('Please paste numeric voltage values first.');
+      const nums = txt.split(/[\s,;]+/).map(Number).filter(Number.isFinite);
+      if (nums.length < 50) return showError('Please paste at least 50 valid numeric samples.');
+      const fs = Math.max(50, Number($('pasteFs').value) || 500);
+      loadRecord({
+        id: 'paste-' + Date.now(),
+        name: `Pasted Signal (${nums.length} samples)`,
+        source: 'paste',
+        fs,
+        leads: { Ch1: new Float64Array(nums) },
+        rawLeadNames: ['Ch1']
+      });
+    });
+
+    // File Upload Handling
+    function showError(msg) {
+      const el = $('uploadError');
+      el.textContent = msg;
+      el.style.display = 'block';
+    }
+    const dz = $('dropZone');
+    dz.addEventListener('click', () => $('fileInput').click());
+    dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('dragover'); });
+    dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+    dz.addEventListener('drop', e => {
+      e.preventDefault(); dz.classList.remove('dragover');
+      handleFiles(Array.from(e.dataTransfer.files || []));
+    });
+    $('fileInput').addEventListener('change', e => handleFiles(Array.from(e.target.files || [])));
+
+    async function handleFiles(files) {
+      if (!files.length) return;
+      $('uploadError').style.display = 'none';
+      try {
+        const hea = files.find(f => f.name.toLowerCase().endsWith('.hea'));
+        const dat = files.find(f => f.name.toLowerCase().endsWith('.dat'));
+        if (hea && dat) {
+          const heaText = await hea.text();
+          const datBuf = await dat.arrayBuffer();
+          loadRecord(parseWFDB(hea.name, heaText, datBuf));
+          return;
+        }
+        if (hea || dat) {
+          return showError('For WFDB format, please upload both the .hea header and .dat binary file together.');
+        }
+        const f = files[0];
+        const lower = f.name.toLowerCase();
+        const text = await f.text();
+        if (lower.endsWith('.json')) loadRecord(parseJSON(f.name, text));
+        else loadRecord(parseDelimited(f.name, text));
+      } catch (err) {
+        showError('Could not parse file: ' + (err.message || err));
+      }
+    }
+
+    function parseJSON(name, text) {
+      const obj = JSON.parse(text);
+      let fs = 500;
+      const leads = {};
+      if (Array.isArray(obj)) {
+        if (typeof obj[0] === 'number') leads.Ch1 = new Float64Array(obj);
+        else if (typeof obj[0] === 'object' && obj[0] !== null) {
+          Object.keys(obj[0]).forEach(k => {
+            if (/^(t|time|sec|ms)$/i.test(k)) return;
+            leads[k] = new Float64Array(obj.map(r => Number(r[k])));
+          });
+        }
+      } else if (obj && typeof obj === 'object') {
+        if (Number(obj.fs) > 0) fs = Number(obj.fs);
+        if (obj.leads && typeof obj.leads === 'object') {
+          Object.entries(obj.leads).forEach(([k, arr]) => {
+            if (Array.isArray(arr)) leads[k] = new Float64Array(arr.map(Number));
+          });
+        } else if (Array.isArray(obj.signal)) leads.Ch1 = new Float64Array(obj.signal.map(Number));
+        else if (Array.isArray(obj.X)) leads.Ch1 = new Float64Array(obj.X.map(Number));
+      }
+      const names = Object.keys(leads);
+      if (!names.length) throw new Error('No numeric ECG signal arrays found in JSON.');
+      return { id: 'file-' + name + Date.now(), name, source: 'json', fs, leads, rawLeadNames: names };
+    }
+
+    function parseDelimited(name, text) {
+      const lines = text.split(/\r?\n/).map(l => l.trim()).filter(l => l && !l.startsWith('#'));
+      if (lines.length < 10) throw new Error('File has fewer than 10 data rows.');
+      const first = lines[0];
+      const delim = first.includes('\t') ? '\t' : first.includes(';') ? ';' : first.includes(',') ? ',' : /\s+/;
+      const split = s => s.split(delim).map(x => x.trim().replace(/^"|"$/g, ''));
+      const r0 = split(lines[0]);
+      const hasHeader = r0.some(c => c !== '' && Number.isNaN(Number(c)));
+      const headers = hasHeader ? r0 : r0.map((_, i) => `Ch${i + 1}`);
+      const startRow = hasHeader ? 1 : 0;
+
+      const cols = headers.map(() => []);
+      for (let i = startRow; i < lines.length; i++) {
+        const parts = split(lines[i]);
+        for (let c = 0; c < headers.length; c++) cols[c].push(Number(parts[c]));
+      }
+      // Detect time column to infer fs
+      let timeIdx = headers.findIndex(h => /^(t|time|sec|seconds|ms)$/i.test(h));
+      let fs = 500;
+      if (timeIdx >= 0 && cols[timeIdx].length > 5) {
+        const diffs = [];
+        for (let i = 1; i < Math.min(200, cols[timeIdx].length); i++) {
+          const d = cols[timeIdx][i] - cols[timeIdx][i - 1];
+          if (d > 0) diffs.push(d);
+        }
+        if (diffs.length) {
+          diffs.sort((a, b) => a - b);
+          const dt = diffs[Math.floor(diffs.length / 2)];
+          const isMs = /^ms$/i.test(headers[timeIdx]) || dt > 0.25;
+          const inferred = isMs ? 1000 / dt : 1 / dt;
+          if (inferred >= 50 && inferred <= 5000) fs = Math.round(inferred);
+        }
+      }
+      const leads = {};
+      headers.forEach((h, i) => {
+        if (i === timeIdx) return;
+        leads[h] = new Float64Array(cols[i]);
+      });
+      const names = Object.keys(leads);
+      if (!names.length) throw new Error('No signal columns found.');
+      return { id: 'file-' + name + Date.now(), name, source: 'csv', fs, leads, rawLeadNames: names };
+    }
+
+    function parseWFDB(heaName, heaText, datBuf) {
+      const lines = heaText.split(/\r?\n/).map(l => l.trim()).filter(l => l && !l.startsWith('#'));
+      if (lines.length < 2) throw new Error('Invalid WFDB .hea file.');
+      const head = lines[0].split(/\s+/);
+      const recName = head[0] || heaName.replace(/\.hea$/i, '');
+      const nSig = parseInt(head[1], 10);
+      const fs = parseFloat(head[2]) || 360;
+      const nSamples = parseInt(head[3], 10) || 0;
+      if (!nSig || nSig < 1) throw new Error('Header does not specify a valid signal count.');
+
+      const sigInfo = [];
+      for (let s = 0; s < nSig; s++) {
+        const parts = (lines[s + 1] || '').split(/\s+/);
+        const fmt = parseInt((parts[1] || '16').split('x')[0], 10);
+        const gainRaw = parts[2] || '200';
+        const gain = parseFloat(gainRaw) || 200;
+        const baseMatch = gainRaw.match(/\((-?\d+)\)/);
+        const adczero = parseInt(parts[4] || '0', 10) || 0;
+        const baseline = baseMatch ? parseInt(baseMatch[1], 10) : adczero;
+        const label = parts[8] || `Sig${s + 1}`;
+        sigInfo.push({ fmt, gain, baseline, label });
+      }
+
+      const view = new DataView(datBuf);
+      const bytes = new Uint8Array(datBuf);
+      const leads = {};
+      const names = [];
+      sigInfo.forEach(info => { names.push(info.label); });
+
+      const fmt = sigInfo[0].fmt;
+      let totalFrames = nSamples;
+      if (fmt === 16) {
+        const avail = Math.floor(datBuf.byteLength / (2 * nSig));
+        if (!totalFrames || totalFrames > avail) totalFrames = avail;
+        const arrs = sigInfo.map(() => new Float64Array(totalFrames));
+        let off = 0;
+        for (let i = 0; i < totalFrames; i++) {
+          for (let s = 0; s < nSig; s++) {
+            const raw = view.getInt16(off, true);
+            off += 2;
+            arrs[s][i] = (raw - sigInfo[s].baseline) / sigInfo[s].gain;
+          }
+        }
+        sigInfo.forEach((info, s) => { leads[info.label] = arrs[s]; });
+      } else if (fmt === 212) {
+        const totalPairs = Math.floor(bytes.length / 3);
+        const totalSamps = totalPairs * 2;
+        const frames = Math.floor(totalSamps / nSig);
+        const useFrames = totalFrames && totalFrames <= frames ? totalFrames : frames;
+        const arrs = sigInfo.map(() => new Float64Array(useFrames));
+        let bi = 0, sampleIdx = 0;
+        for (let p = 0; p < totalPairs && sampleIdx < useFrames * nSig; p++) {
+          const b0 = bytes[bi++], b1 = bytes[bi++], b2 = bytes[bi++];
+          let s1 = b0 | ((b1 & 0x0F) << 8);
+          if (s1 & 0x800) s1 -= 4096;
+          let s2 = ((b1 & 0xF0) << 4) | b2;
+          if (s2 & 0x800) s2 -= 4096;
+          for (const val of [s1, s2]) {
+            if (sampleIdx >= useFrames * nSig) break;
+            const ch = sampleIdx % nSig;
+            const fr = Math.floor(sampleIdx / nSig);
+            arrs[ch][fr] = (val - sigInfo[ch].baseline) / sigInfo[ch].gain;
+            sampleIdx++;
+          }
+        }
+        sigInfo.forEach((info, s) => { leads[info.label] = arrs[s]; });
+      } else {
+        throw new Error(`Unsupported WFDB format ${fmt}. Supported: 16 and 212.`);
+      }
+      return { id: 'wfdb-' + recName + Date.now(), name: `WFDB · ${recName}`, source: 'wfdb', fs, leads, rawLeadNames: names };
+    }
+
+    // Exports
+    $('exportPngBtn').addEventListener('click', () => {
+      const a = document.createElement('a');
+      a.download = 'hidden_rhythm_ecg.png';
+      a.href = $('ecgCanvas').toDataURL('image/png');
+      a.click();
+    });
+    $('exportJsonBtn').addEventListener('click', () => {
+      if (!state.processed) return;
+      const p = state.processed;
+      const report = {
+        record: state.activeRecord.name, lead: state.activeLead, fs: p.fs,
+        durationSec: p.n / p.fs, verdict: p.top.name, sqi: p.sqi,
+        metrics: { hr: p.hr, medRR: p.medRR, sdnn: p.sdnn, rmssd: p.rmssd, pnn50: p.pnn50, cv: p.cv, qrsMs: p.qrsMs, flutterPeakBpm: p.flutterPeakBpm, flutterRatio: p.flutterRatio },
+        disclaimer: 'Educational screening only — NOT a medical device or clinical diagnosis.'
+      };
+      const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.download = 'hidden_rhythm_report.json';
+      a.href = URL.createObjectURL(blob);
+      a.click();
+    });
+    $('exportCsvBtn').addEventListener('click', () => {
+      if (!state.processed) return;
+      const p = state.processed;
+      const rows = ['time_s,value'];
+      for (let i = 0; i < p.n; i++) rows.push(`${(i / p.fs).toFixed(4)},${p.sig[i].toFixed(5)}`);
+      const blob = new Blob([rows.join('\n')], { type: 'text/csv' });
+      const a = document.createElement('a');
+      a.download = 'hidden_rhythm_cleaned.csv';
+      a.href = URL.createObjectURL(blob);
+      a.click();
+    });
+
+    // TAB 2: ECG & ANGLES
+    document.querySelectorAll('[data-dim]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-dim]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.angleDim = Number(btn.dataset.dim);
+        drawAnglesTab();
+      });
+    });
+    $('angleInvert').addEventListener('change', e => { state.angleInvert = e.target.checked; drawAnglesTab(); });
+    $('tauSlider').addEventListener('input', e => {
+      state.tauMs = Number(e.target.value);
+      $('tauVal').textContent = state.tauMs + ' ms';
+      drawAnglesTab();
+    });
+    $('rotSlider').addEventListener('input', e => {
+      state.rotDeg = Number(e.target.value);
+      $('rotVal').textContent = state.rotDeg + '°';
+      drawAnglesTab();
+    });
+    $('cursorSlider').addEventListener('input', e => {
+      state.cursorFrac = Number(e.target.value) / 100;
+      drawAnglesTab();
+    });
+    $('resetCursorBtn').addEventListener('click', () => {
+      state.cursorFrac = 0.35; $('cursorSlider').value = 35; drawAnglesTab();
+    });
+    $('playAngleBtn').addEventListener('click', () => {
+      state.playing = !state.playing;
+      $('playAngleBtn').textContent = state.playing ? 'Pause' : 'Play segment';
+      if (state.playing) {
+        const tick = () => {
+          if (!state.playing) return;
+          state.cursorFrac = (state.cursorFrac + 0.008) % 1;
+          $('cursorSlider').value = Math.round(state.cursorFrac * 100);
+          drawAnglesTab();
+          state.playRaf = requestAnimationFrame(tick);
+        };
+        state.playRaf = requestAnimationFrame(tick);
+      } else if (state.playRaf) cancelAnimationFrame(state.playRaf);
+    });
+
+    // Drag to orbit 3D trajectory
+    let dragging3d = false, lastX3 = 0;
+    $('traj3dCanvas').addEventListener('mousedown', e => { dragging3d = true; lastX3 = e.clientX; });
+    window.addEventListener('mouseup', () => { dragging3d = false; });
+    window.addEventListener('mousemove', e => {
+      if (!dragging3d) return;
+      state.rotDeg = Math.max(-180, Math.min(180, state.rotDeg + (e.clientX - lastX3) * 0.6));
+      lastX3 = e.clientX;
+      $('rotSlider').value = Math.round(state.rotDeg);
+      $('rotVal').textContent = Math.round(state.rotDeg) + '°';
+      drawAnglesTab();
+    });
+
+    function drawAnglesTab() {
+      const p = state.processed;
+      if (!p || p.n < 20) return;
+      const fs = p.fs;
+      const segLen = Math.min(p.n, Math.round(fs * 0.8));
+      const start = p.peaks.length ? Math.max(0, Math.min(p.n - segLen, p.peaks[0] - Math.round(fs * 0.25))) : 0;
+      const seg = new Float64Array(segLen);
+      const flip = state.angleInvert ? -1 : 1;
+      for (let i = 0; i < segLen; i++) seg[i] = p.sig[start + i] * flip;
+
+      const curIdx = Math.max(1, Math.min(segLen - 1, Math.round(state.cursorFrac * (segLen - 1))));
+      $('cursorVal').textContent = `${((curIdx / fs) * 1000).toFixed(0)} ms`;
+
+      // Top segment canvas
+      {
+        const { ctx, w, h } = prepCanvas($('segCanvas'), 145);
+        ctx.fillStyle = '#061524'; ctx.fillRect(0, 0, w, h);
+        let mn = Math.min(...seg), mx = Math.max(...seg);
+        if (mx - mn < 1e-6) { mn = -1; mx = 1; }
+        const pad = 16;
+        const xOf = i => pad + (i / (segLen - 1)) * (w - pad * 2);
+        const yOf = v => h - pad - ((v - mn) / (mx - mn)) * (h - pad * 2);
+        ctx.strokeStyle = '#6fe3f2'; ctx.lineWidth = 2; ctx.beginPath();
+        for (let i = 0; i < segLen; i++) {
+          if (i === 0) ctx.moveTo(xOf(i), yOf(seg[i])); else ctx.lineTo(xOf(i), yOf(seg[i]));
+        }
+        ctx.stroke();
+        const cx = xOf(curIdx), cy = yOf(seg[curIdx]);
+        ctx.strokeStyle = '#ffcb6b'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(cx, pad); ctx.lineTo(cx, h - pad); ctx.stroke();
+        ctx.fillStyle = '#ffcb6b'; ctx.beginPath(); ctx.arc(cx, cy, 4.5, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // Compute delay embedding & signed angles
+      const tau = Math.max(1, Math.round((state.tauMs / 1000) * fs));
+      const at = (idx, k) => seg[Math.max(0, Math.min(segLen - 1, idx - k * tau))];
+      const stepVec = idx => {
+        const dx0 = at(idx, 0) - at(idx - 1, 0);
+        const dx1 = at(idx, 1) - at(idx - 1, 1);
+        const dx2 = at(idx, 2) - at(idx - 1, 2);
+        const norm3 = Math.hypot(dx0, dx1, dx2) || 1e-9;
+        const ch = [128, 128, 128];
+        const ang = [null, null, null];
+        for (let j = 0; j < 3; j++) {
+          if (state.angleDim >= j + 4) {
+            const dxj = at(idx, j + 3) - at(idx - 1, j + 3);
+            const a = Math.atan2(dxj, norm3);
+            ang[j] = a;
+            ch[j] = Math.max(0, Math.min(255, Math.round(255 * (0.5 + a / Math.PI))));
+          }
+        }
+        return { ch, ang };
+      };
+
+      const cur = stepVec(curIdx);
+      const rgbStr = `rgb(${cur.ch[0]}, ${cur.ch[1]}, ${cur.ch[2]})`;
+      $('rgbSwatch').style.background = rgbStr;
+      $('rgbText').textContent = rgbStr;
+
+      const setCh = (tId, bId, a, c) => {
+        $(tId).textContent = a === null ? 'inactive (128)' : `${a.toFixed(3)} rad → ${c}`;
+        $(bId).style.width = `${(c / 255) * 100}%`;
+      };
+      setCh('angRText', 'angRBar', cur.ang[0], cur.ch[0]);
+      setCh('angGText', 'angGBars', cur.ang[1], cur.ch[1]);
+      setCh('angBText', 'angBBar', cur.ang[2], cur.ch[2]);
+
+      // 3D Trajectory Canvas
+      {
+        const { ctx, w, h } = prepCanvas($('traj3dCanvas'), 330);
+        ctx.fillStyle = '#061524'; ctx.fillRect(0, 0, w, h);
+        const yaw = (state.rotDeg * Math.PI) / 180;
+        const pitch = (state.elevDeg * Math.PI) / 180;
+        const cy = Math.cos(yaw), sy = Math.sin(yaw);
+        const cp = Math.cos(pitch), sp = Math.sin(pitch);
+        const scale = Math.min(w, h) * 0.16;
+        const proj = (x, y, z) => {
+          const rx = x * cy - z * sy;
+          const rz = x * sy + z * cy;
+          const ry = y * cp - rz * sp;
+          return [w / 2 + rx * scale, h / 2 - ry * scale];
+        };
+
+        for (let i = 1; i < segLen; i++) {
+          const [x0, y0] = proj(at(i - 1, 0), at(i - 1, 1), at(i - 1, 2));
+          const [x1, y1] = proj(at(i, 0), at(i, 1), at(i, 2));
+          const v = stepVec(i);
+          ctx.strokeStyle = `rgb(${v.ch[0]},${v.ch[1]},${v.ch[2]})`;
+          ctx.lineWidth = 2.1;
+          ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+        }
+        const [px, py] = proj(at(curIdx, 0), at(curIdx, 1), at(curIdx, 2));
+        ctx.fillStyle = '#fff';
+        ctx.beginPath(); ctx.arc(px, py, 5.5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = rgbStr; ctx.lineWidth = 2; ctx.stroke();
+      }
+    }
+
+    // TAB 3: COMPARE SIGNALS
+    function populateCompareSelects() {
+      const selA = $('cmpSelectA'), selB = $('cmpSelectB');
+      if (!selA || !selB) return;
+      const items = [...state.history];
+      const demos = ['nsr', 'afib', 'afl', 'brady', 'tachy', 'pvc'].map(d => generateDemo(d));
+      demos.forEach(d => { if (!items.some(x => x.id === d.id)) items.push(d); });
+
+      const build = (sel, defIdx) => {
+        const prev = sel.value;
+        sel.innerHTML = '';
+        items.forEach(it => {
+          const o = document.createElement('option');
+          o.value = it.id;
+          o.textContent = it.name;
+          sel.appendChild(o);
+        });
+        if (prev && items.some(x => x.id === prev)) sel.value = prev;
+        else if (items[defIdx]) sel.value = items[defIdx].id;
+      };
+      build(selA, 0);
+      build(selB, Math.min(1, items.length - 1));
+      state._cmpPool = items;
+    }
+
+    $('runCompareBtn').addEventListener('click', runComparison);
+    function runComparison() {
+      const pool = state._cmpPool || [];
+      const recA = pool.find(r => r.id === $('cmpSelectA').value);
+      const recB = pool.find(r => r.id === $('cmpSelectB').value);
+      if (!recA || !recB) return;
+      const a = analyzeSignal(recA.leads[recA.rawLeadNames[0]], recA.fs);
+      const b = analyzeSignal(recB.leads[recB.rawLeadNames[0]], recB.fs);
+
+      // Stacked traces
+      {
+        const { ctx, w, h } = prepCanvas($('cmpTraceCanvas'), 250);
+        ctx.fillStyle = '#061524'; ctx.fillRect(0, 0, w, h);
+        const drawLane = (p, yMid, col, label) => {
+          const nShow = Math.min(p.n, Math.round(p.fs * 5));
+          ctx.strokeStyle = 'rgba(160,189,206,0.12)';
+          ctx.beginPath(); ctx.moveTo(0, yMid); ctx.lineTo(w, yMid); ctx.stroke();
+          ctx.fillStyle = '#a0bdce'; ctx.font = '11px system-ui, sans-serif';
+          ctx.fillText(label, 10, yMid - 42);
+          ctx.strokeStyle = col; ctx.lineWidth = 1.6; ctx.beginPath();
+          const step = Math.max(1, Math.floor(nShow / w));
+          for (let i = 0; i < nShow; i += step) {
+            const x = (i / Math.max(1, nShow - 1)) * w;
+            const y = yMid - Math.max(-2.6, Math.min(2.6, p.sig[i])) * 19;
+            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        };
+        drawLane(a, h * 0.28, '#6fe3f2', 'A: ' + recA.name);
+        drawLane(b, h * 0.74, '#ffcb6b', 'B: ' + recB.name);
+      }
+
+      // Metrics table
+      const rows = [
+        ['Heart Rate (bpm)', a.hr.toFixed(1), b.hr.toFixed(1)],
+        ['Median RR (ms)', a.medRR.toFixed(0), b.medRR.toFixed(0)],
+        ['SDNN (ms)', a.sdnn.toFixed(0), b.sdnn.toFixed(0)],
+        ['RMSSD (ms)', a.rmssd.toFixed(0), b.rmssd.toFixed(0)],
+        ['pNN50 (%)', a.pnn50.toFixed(0) + '%', b.pnn50.toFixed(0) + '%'],
+        ['RR CV (%)', (a.cv * 100).toFixed(1) + '%', (b.cv * 100).toFixed(1) + '%'],
+        ['QRS Est. (ms)', a.qrsMs.toFixed(0), b.qrsMs.toFixed(0)],
+        ['P-wave Coherence', (a.pCoherence * 100).toFixed(0) + '%', (b.pCoherence * 100).toFixed(0) + '%'],
+        ['Flutter-band Ratio', (a.flutterRatio * 100).toFixed(0) + '%', (b.flutterRatio * 100).toFixed(0) + '%'],
+        ['Screening Match', a.top.name, b.top.name]
+      ];
+      $('cmpTable').querySelector('tbody').innerHTML = rows.map(r => `
+        <tr><td><strong>${r[0]}</strong></td><td class="num">${r[1]}</td><td class="num">${r[2]}</td></tr>
+      `).join('');
+
+      drawPoincareCanvas($('cmpPoincareCanvas'), a.rrClean, '#6fe3f2', 280, b.rrClean, '#ffcb6b');
+    }
+
+    // Resize listener
+    window.addEventListener('resize', () => {
+      if ($('tab-screen').classList.contains('active')) renderAllScreenPlots();
+      if ($('tab-angles').classList.contains('active')) drawAnglesTab();
+      if ($('tab-compare').classList.contains('active')) runComparison();
+    });
+
+    // Boot with Normal Sinus Rhythm demo
+    loadRecord(generateDemo('nsr'));
+  })();
+  </script>
+</body>
+</html>
